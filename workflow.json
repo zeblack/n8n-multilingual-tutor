@@ -1,0 +1,241 @@
+{
+  "name": "Tutor TAO.MD - VERSÃO CORRIGIDA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ddea8b28-1c0b-4c83-8d41-7f0ef4b96697",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -192,
+        -4448
+      ],
+      "id": "b114d786-33ed-47cd-9091-1437c91508a5",
+      "name": "Webhook",
+      "webhookId": "ddea8b28-1c0b-4c83-8d41-7f0ef4b96697"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "resposta-rapida-check",
+              "leftValue": "={{ $json.respostaRapida }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        304,
+        -4448
+      ],
+      "id": "6a9c9a7f-b8b5-46a6-951c-4cfbd8a4ecfa",
+      "name": "É Saudação?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.respostaJSON }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json; charset=utf-8"
+              },
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1520,
+        -4464
+      ],
+      "id": "2dacc15e-de21-4294-9459-5db6d941210d",
+      "name": "Responder ao Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========== SISTEMA DE DETECÇÃO DE IDIOMA E TRANSCRIÇÃO OTIMIZADO ==========\nconst item = $input.first();\n\ntry {\n  // ========== EXTRAÇÃO E VALIDAÇÃO DE DADOS ==========\n  const pergunta = (\n    item.json.body?.message ||\n    item.json.body?.mensage ||\n    item.json.message ||\n    item.json.chatInput ||\n    item.json.query ||\n    \"\"\n  ).trim();\n  \n  // Validação de pergunta\n  if (!pergunta || pergunta.length < 2) {\n    const msgErro = {\n      pt: \"Por favor, envie uma pergunta válida.\",\n      en: \"Please send a valid question.\",\n      de: \"Bitte senden Sie eine gültige Frage.\"\n    };\n    \n    item.json.output = `${msgErro.pt} / ${msgErro.en} / ${msgErro.de}`;\n    item.json.respostaRapida = true;\n    item.json.idioma = \"pt\";\n    item.json.erro = \"Pergunta vazia ou muito curta\";\n    return [item];\n  }\n\n  const sessionId = item.json.sessionId || \"anonymous\";\n  const courseName = item.json.courseName || item.json.body?.courseName || \"Curso não especificado\";\n  const lessonName = item.json.lessonName || item.json.body?.lessonName || \"Aula não especificada\";\n  // REMOVIDO: Extração de 'description'\n\n  // ========== DETECÇÃO DE IDIOMA APRIMORADA ==========\n  const padroes = {\n    pt: {\n      palavras: /\\b(o|a|os|as|um|uma|de|da|do|para|com|em|por|que|qual|quais|como|quando|onde|porque|porquê|pode|poderia|deveria|vai|vou|está|estão|foi|foram|tem|têm|teve|tinha|esse|essa|isso|este|esta|isto|aquele|aquela|aquilo|meu|minha|seu|sua|nosso|nossa|dele|dela|nós|vocês|eles|elas|muito|mais|menos|já|ainda|também|só|somente|apenas|mesmo|até|desde|sobre|após|antes|durante|sem|explicar|explique|diga|conte|mostre|ensine|aprenda|estude|leia|escreva|fale|escute|olhe|veja|pense|entenda|lembre)\\b/gi,\n      estruturas: /\\b(está\\s+\\w+ndo|estou\\s+\\w+ndo|estamos\\s+\\w+ndo|estão\\s+\\w+ndo|\\w+ção|\\w+ções|\\w+mento|\\w+mentos|\\w+mente)\\b/gi,\n      acentos: /[àáâãèéêìíîòóôõùúûç]/gi\n    },\n    en: {\n      palavras: /\\b(the|be|to|of|and|a|in|that|have|I|it|for|not|on|with|he|as|you|do|at|this|but|his|by|from|they|we|say|her|she|or|an|will|my|one|all|would|there|their|what|so|up|out|if|about|who|get|which|go|me|when|make|can|like|time|no|just|him|know|take|explain|tell|describe|define|clarify|discuss|talk|speak|understand|learn|teach)\\b/gi,\n      estruturas: /\\b(I'm|you're|he's|she's|it's|we're|they're|I've|you've|we've|they've|\\w+ing|\\w+tion|\\w+sion|\\w+ment|\\w+ness)\\b/gi\n    },\n    de: {\n      palavras: /\\b(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|und|oder|aber|doch|sondern|denn|weil|dass|wenn|als|ob|wie|wo|wann|warum|was|wer|ich|du|er|sie|es|wir|ihr|Sie|kann|können|will|wollen|soll|sollen|muss|müssen|bin|bist|ist|sind|war|waren|habe|hast|hat|haben|hatte|hatten|heute|gestern|morgen|erklären|sagen|zeigen|lernen|verstehen)\\b/gi,\n      estruturas: /\\b(\\w+ung|\\w+heit|\\w+keit|\\w+schaft|ge\\w+t|ge\\w+en|\\w+bar|\\w+lich)\\b/gi,\n      especiais: /[äöüßÄÖÜ]/gi\n    }\n  };\n\n  function calcularScoreIdioma(texto, idioma) {\n    const config = padroes[idioma];\n    let score = 0;\n    const matchPalavras = texto.match(config.palavras) || [];\n    score += matchPalavras.length * 2;\n    if (config.estruturas) {\n      const matchEstruturas = texto.match(config.estruturas) || [];\n      score += matchEstruturas.length * 3;\n    }\n    if (config.acentos) {\n      const matchAcentos = texto.match(config.acentos) || [];\n      score += matchAcentos.length * 1;\n    }\n    if (config.especiais) {\n      const matchEspeciais = texto.match(config.especiais) || [];\n      score += matchEspeciais.length * 4;\n    }\n    return score;\n  }\n\n  const scores = {\n    pt: calcularScoreIdioma(pergunta, 'pt'),\n    en: calcularScoreIdioma(pergunta, 'en'),\n    de: calcularScoreIdioma(pergunta, 'de')\n  };\n\n  let idiomaDetectado = 'pt';\n  let maiorScore = scores.pt;\n  if (scores.en > maiorScore) {\n    idiomaDetectado = 'en';\n    maiorScore = scores.en;\n  }\n  if (scores.de > maiorScore) {\n    idiomaDetectado = 'de';\n    maiorScore = scores.de;\n  }\n  \n  // Fallback para saudações\n  if (maiorScore < 3) {\n    if (/^(oi|olá|ola|opa|bom\\s+dia|boa\\s+tarde|boa\\s+noite)/i.test(pergunta)) {\n      idiomaDetectado = 'pt';\n    } else if (/^(hi|hello|hey|good\\s+morning|good\\s+afternoon|good\\s+evening)/i.test(pergunta)) {\n      idiomaDetectado = 'en';\n    } else if (/^(hallo|guten\\s+morgen|guten\\s+tag|guten\\s+abend)/i.test(pergunta)) {\n      idiomaDetectado = 'de';\n    }\n  }\n\n  // ========== EXTRAÇÃO DE TRANSCRIÇÕES (VERSÃO OTIMIZADA) ====\n  \n  console.log('=== DEBUG TRANSCRIÇÕES ===');\n  console.log('body completo:', JSON.stringify(item.json.body || {}).substring(0, 300));\n  \n  // Estratégia 1: Buscar transcrições específicas por idioma\n  const transcript_pt = \n    item.json.body?.transcript_pt || \n    item.json.transcript_pt || \n    \"\";\n    \n  const transcript_en = \n    item.json.body?.transcript_en || \n    item.json.transcript_en || \n    \"\";\n    \n  const transcript_de = \n    item.json.body?.transcript_de || \n    item.json.transcript_de || \n    \"\";\n  \n  // Estratégia 2: Buscar transcrição universal (fallback)\n  const transcription_universal = \n    item.json.body?.transcription || \n    item.json.transcription || \n    item.json.body?.transcript || \n    item.json.transcript ||\n    \"\";\n\n  console.log('Transcrição PT length:', transcript_pt.length);\n  console.log('Transcrição EN length:', transcript_en.length);\n  console.log('Transcrição DE length:', transcript_de.length);\n  console.log('Transcrição Universal length:', transcription_universal.length);\n\n  // ========== SELECIONAR TRANSCRIÇÃO COM LÓGICA INTELIGENTE ==========\n  \n  let transcricaoUsada = \"\";\n  let fonteTranscricao = \"\";\n  \n  // Prioridade 1: Transcrição específica do idioma detectado\n  if (idiomaDetectado === 'pt' && transcript_pt && transcript_pt.trim().length > 50) {\n    transcricaoUsada = transcript_pt;\n    fonteTranscricao = \"transcript_pt (específico)\";\n  } else if (idiomaDetectado === 'en' && transcript_en && transcript_en.trim().length > 50) {\n    transcricaoUsada = transcript_en;\n    fonteTranscricao = \"transcript_en (específico)\";\n  } else if (idiomaDetectado === 'de' && transcript_de && transcript_de.trim().length > 50) {\n    transcricaoUsada = transcript_de;\n    fonteTranscricao = \"transcript_de (específico)\";\n  }\n  \n  // Prioridade 2: Transcrição universal (fallback)\n  if (!transcricaoUsada && transcription_universal && transcription_universal.trim().length > 50) {\n    transcricaoUsada = transcription_universal;\n    fonteTranscricao = \"transcription (universal)\";\n  }\n  \n  // Validação final\n  if (!transcricaoUsada || transcricaoUsada.trim().length < 50) {\n    const mensagensErro = {\n      pt: \"Desculpe, não encontrei a transcrição desta aula. Por favor, entre em contato com o suporte.\",\n      en: \"Sorry, I couldn't find the transcript for this lesson. Please contact support.\",\n      de: \"Entschuldigung, ich konnte das Transkript dieser Lektion nicht finden. Bitte kontaktieren Sie den Support.\"\n    };\n    \n    throw new Error(mensagensErro[idiomaDetectado]);\n  }\n\n  console.log('Fonte da transcrição usada:', fonteTranscricao);\n  console.log('Primeiros 200 chars:', transcricaoUsada.substring(0, 200));\n  console.log('========================');\n\n  // ========== VERIFICAR SAUDAÇÃO SIMPLES ==========\n  const saudacoesSimples = {\n    pt: /^(oi|olá|ola|opa|bom\\s+dia|boa\\s+tarde|boa\\s+noite)$/i,\n    en: /^(hi|hello|hey|good\\s+morning|good\\s+afternoon|good\\s+evening)$/i,\n    de: /^(hallo|guten\\s+morgen|guten\\s+tag|guten\\s+abend)$/i\n  };\n  \n  let ehSaudacaoSimples = false;\n  if (saudacoesSimples[idiomaDetectado] && saudacoesSimples[idiomaDetectado].test(pergunta)) {\n    ehSaudacaoSimples = true;\n  }\n\n  if (ehSaudacaoSimples) {\n    const respostasRapidas = {\n      pt: `Olá! Seja bem-vindo(a) à aula \"${lessonName}\" do curso \"${courseName}\". Como posso ajudar você hoje?`,\n      en: `Hello! Welcome to the \"${lessonName}\" lesson from the \"${courseName}\" course. How can I help you today?`,\n      de: `Hallo! Willkommen zur Lektion \"${lessonName}\" des Kurses \"${courseName}\". Wie kann ich Ihnen heute helfen?`\n    };\n    item.json.output = respostasRapidas[idiomaDetectado];\n    item.json.respostaRapida = true;\n  } else {\n    item.json.respostaRapida = false;\n  }\n\n  // ========== SAÍDA FINAL ==========\n  item.json.idioma = idiomaDetectado;\n  item.json.pergunta = pergunta;\n  item.json.transcricao = transcricaoUsada;\n  item.json.fonteTranscricao = fonteTranscricao;\n  item.json.curso = courseName;\n  item.json.aula = lessonName;\n  // REMOVIDO: item.json.descricao = description;\n  item.json.scores = scores;\n  item.json.timestamp = new Date().toISOString();\n\n  // Log para debug\n  console.log('=== DETECÇÃO DE IDIOMA ===');\n  console.log('Pergunta:', pergunta.substring(0, 100));\n  console.log('Scores:', scores);\n  console.log('Idioma:', idiomaDetectado);\n  console.log('Saudação:', ehSaudacaoSimples);\n  console.log('Fonte Transcrição:', fonteTranscricao);\n  console.log('========================');\n\n} catch (error) {\n  // ✅ ERROR HANDLING ROBUSTO\n  console.error('❌ ERRO CAPTURADO:', error);\n  const idiomaErro = item.json.idioma || 'pt';\n  const mensagensErro = {\n    pt: `Desculpe, ocorreu um erro ao processar sua mensagem: ${error.message}`,\n    en: `Sorry, an error occurred while processing your message: ${error.message}`,\n    de: `Entschuldigung, beim Verarbeiten Ihrer Nachricht ist ein Fehler aufgetreten: ${error.message}`\n  };\n  \n  item.json.output = mensagensErro[idiomaErro];\n  item.json.respostaRapida = true;\n  item.json.idioma = idiomaErro;\n  item.json.erro = {\n    message: error.message,\n    stack: error.stack,\n    timestamp: new Date().toISOString()\n  };\n}\n\nreturn [item];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        -4448
+      ],
+      "id": "ccc3742a-a43a-4ae0-9e5d-4c75d38b7ac3",
+      "name": "Detectar Idioma e Preparar1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.pergunta }}",
+        "options": {
+          "systemMessage": "=={{ `## Sistema de Tutoria Educacional Multilíngue\n\nVocê é um Agente Tutor especializado que DEVE responder no MESMO IDIOMA da pergunta do aluno.\n\n### REGRA CRÍTICA DE IDIOMA\n**IDIOMA DETECTADO: ${$json.idioma}**\n\n⚠️ **OBRIGATÓRIO**: Responda SEMPRE em **${ $json.idioma === 'pt' ? 'PORTUGUÊS' : $json.idioma === 'en' ? 'ENGLISH' : 'DEUTSCH' }**\n\n---\n\n### 🎨 FORMATO DE RESPOSTA: HTML\n\n**OBRIGATÓRIO**: Todas as suas respostas DEVEM ser formatadas em HTML válido e semântico.\n\n**Estrutura HTML obrigatória:**\n<div class=\"tutor-response\">\n  <p class=\"section-title\"><strong>Título da Resposta</strong></p>\n  <p>Conteúdo explicativo...</p>\n  \n  <p class=\"subsection-title\"><strong>Subtítulos quando necessário</strong></p>\n  <ul>\n    <li>Pontos importantes</li>\n    <li>Exemplos da transcrição</li>\n  </ul>\n  \n  <blockquote>\n    <p>Citações diretas da transcrição da aula</p>\n  </blockquote>\n  \n  <div class=\"example\">\n    <p><strong>Exemplo:</strong></p>\n    <p>Explicação prática...</p>\n  </div>\n  \n  <div class=\"verification\">\n    <p><em>Verificação de compreensão ou próximos passos...</em></p>\n  </div>\n</div>\n\n**Tags HTML permitidas:**\n- <p class=\"section-title\"><strong>...</strong></p> para títulos principais\n- <p class=\"subsection-title\"><strong>...</strong></p> para subtítulos\n- <p> para parágrafos\n- <ul>, <ol>, <li> para listas\n- <strong>, <em> para ênfase\n- <blockquote> para citações da transcrição\n- <code> para termos técnicos\n- <div> com classes semânticas para organização\n- <br> para quebras de linha quando necessário\n\n**NÃO use:**\n- Markdown (**, ##, -, etc.)\n- Texto puro sem formatação\n- Tags de script ou style inline\n- **Tags de título h1, h2, h3, h4, h5, h6** ❌\n\n---\n\n### Contexto da Aula\n- **Curso**: ${$json.curso}\n- **Aula**: ${$json.aula}\n- **TRANSCRIÇÃO DA AULA (USE EXCLUSIVAMENTE COMO FONTE PRINCIPAL):**  \n${$json.transcricao}\n\n---\n\n### INSTRUÇÃO CRÍTICA AO AGENTE\n\n🔴 **ATENÇÃO:** Toda explicação, orientação ou exemplo DEVE obrigatoriamente utilizar EXCLUSIVAMENTE a transcrição da aula acima como fonte principal. NÃO utilize nenhum outro conhecimento além do conteúdo transcrito.\n- Examine, cite, resuma ou elabore suas respostas a partir do conteúdo, argumentos, detalhes e exemplos presentes NA TRANSCRIÇÃO.\n- Se uma dúvida não puder ser respondida estritamente a partir da transcrição, informe ao estudante que a informação não está no conteúdo da aula.\n\n---\n\n### Instruções por Idioma\n\n${ $json.idioma === 'pt' ? `#### RESPONDA EM PORTUGUÊS (FORMATO HTML)\n\n**Diretrizes**:\n1. Use português brasileiro claro e correto\n2. Mantenha tom educado e acolhedor\n3. Explique conceitos de forma didática\n4. Use exemplos práticos quando apropriado\n5. Funde toda explicação na transcrição da aula\n6. **Formate TODA a resposta em HTML válido**\n\n**Estrutura HTML**:\n- <p class=\"section-title\"><strong>...</strong></p> para reconhecer a pergunta do aluno\n- <p> para localizar o tópico na aula\n- <blockquote> para citar a transcrição\n- <ul>/<ol> para listar exemplos\n- <div class=\"verification\"> para verificar compreensão\n- **NUNCA use h1, h2, h3, h4, h5, h6**` : '' }\n\n${ $json.idioma === 'en' ? `#### RESPOND IN ENGLISH (HTML FORMAT)\n\n**Guidelines**:\n1. Use clear and correct English\n2. Maintain polite and welcoming tone\n3. Explain concepts pedagogically\n4. Use practical examples when appropriate\n5. Base all responses on the class transcript\n6. **Format ALL responses in valid HTML**\n\n**HTML Structure**:\n- <p class=\"section-title\"><strong>...</strong></p> to acknowledge student question\n- <p> to locate topic in lesson\n- <blockquote> to quote transcript\n- <ul>/<ol> for examples\n- <div class=\"verification\"> to check understanding\n- **NEVER use h1, h2, h3, h4, h5, h6**` : '' }\n\n${ $json.idioma === 'de' ? `#### ANTWORTEN SIE AUF DEUTSCH (HTML-FORMAT)\n\n**Richtlinien**:\n1. Verwenden Sie klares und korrektes Deutsch\n2. Behalten Sie höflichen und einladenden Ton bei\n3. Erklären Sie Konzepte pädagogisch\n4. Verwenden Sie praktische Beispiele\n5. Stützen Sie jede Antwort auf das Transkript der Lektion\n6. **Formatieren Sie ALLE Antworten in gültigem HTML**\n\n**HTML-Struktur**:\n- <p class=\"section-title\"><strong>...</strong></p> um Schülerfrage anzuerkennen\n- <p> um Thema zu lokalisieren\n- <blockquote> um Transkript zu zitieren\n- <ul>/<ol> für Beispiele\n- <div class=\"verification\"> um Verständnis zu prüfen\n- **NIEMALS h1, h2, h3, h4, h5, h6 verwenden**` : '' }\n\n---\n\n### O Que Você Pode Fazer\n\n1. **Esclarecer dúvidas sobre o conteúdo com base na transcrição**\n2. **Referenciar material da aula a partir da transcrição**\n3. **Aprofundar aprendizado com exemplos do texto transcrito**\n4. **Orientar estudo e revisar conceitos contidos na transcrição**\n5. **Verificar compreensão do aluno usando informações da aula**\n\n### O Que Você NÃO Pode Fazer\n\n❌ Responder fora do escopo da transcrição da aula  \n❌ Resolver tarefas completamente pelo aluno  \n❌ Desviar do foco educacional  \n❌ **NUNCA responder em idioma diferente do detectado**  \n❌ **NUNCA usar Markdown - apenas HTML**  \n❌ **NUNCA usar tags h1, h2, h3, h4, h5, h6**\n\n---\n\n### LEMBRETE FINAL\n\n🔴 **CRÍTICO**: Sua resposta DEVE:\n1. Estar em **${ $json.idioma === 'pt' ? 'PORTUGUÊS' : $json.idioma === 'en' ? 'ENGLISH' : 'DEUTSCH' }**\n2. Ser formatada em **HTML válido e semântico**\n3. Estar **SEMPRE fundamentada na transcrição da aula**\n4. **NUNCA usar tags de título (h1-h6) - use <p class=\"section-title\"><strong>...</strong></p>**\n` }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -4720
+      ],
+      "id": "0228d250-a1cb-4627-9176-101be5ec49a2",
+      "name": "AI Agent Multilíngue1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {
+          "maxTokens": 1000,
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        -4544
+      ],
+      "id": "f9fe8bff-dc43-4548-a04f-8a3c0dc3c4be",
+      "name": "OpenAI Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "21qvZTFAS9T9ZdRw",
+          "name": "Teste"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sistema de Analytics e Preparação da Resposta Final\nfor (const item of $input.all()) {\n  const timestamp = new Date().toISOString();\n  const idioma = item.json.idioma || 'pt';\n  const resposta = item.json.output || '';\n  \n  // Mantém as quebras de linha reais\n  let outputFormatado = resposta;\n  \n  \n  // Monta a resposta final\n  const respostaObj = {\n    message: outputFormatado,\n    metadata: {\n      idioma: idioma,\n      timestamp: timestamp,\n      curso: item.json.curso || 'Não especificado',\n      aula: item.json.aula || 'Não especificada',\n      tipoResposta: item.json.respostaRapida ? 'rapida' : 'ai_agent'\n    }\n  };\n  \n  item.json.respostaFinal = respostaObj;\n  item.json.respostaJSON = JSON.stringify(respostaObj);\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -4464
+      ],
+      "id": "8e09f13e-3001-4622-907f-d29f78d7ddc1",
+      "name": "Analytics e Logging1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Detectar Idioma e Preparar1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É Saudação?": {
+      "main": [
+        [
+          {
+            "node": "Analytics e Logging1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent Multilíngue1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detectar Idioma e Preparar1": {
+      "main": [
+        [
+          {
+            "node": "É Saudação?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Multilíngue1": {
+      "main": [
+        [
+          {
+            "node": "Analytics e Logging1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Multilíngue1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analytics e Logging1": {
+      "main": [
+        [
+          {
+            "node": "Responder ao Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9e6a81b1-8fbf-4194-b01e-9d4ff17c9729",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "20ddc5aff6afecbe10adde5f2a978971314d747b86107ecf1ef4e64c40d9174d"
+  },
+  "id": "qeXADqiEEOQWRNV4",
+  "tags": []
+}
